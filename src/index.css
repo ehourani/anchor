@@ -37,8 +37,7 @@
 
     --radius: 1rem;
     /* Home tour highlight: a soft highlighter yellow. */
-    --tour-highlight: 50 100% 82%;
-    --tour-highlight-edge: 46 95% 62%;
+    --tour-highlight: 52 100% 58%;
   }
 
   .dark {

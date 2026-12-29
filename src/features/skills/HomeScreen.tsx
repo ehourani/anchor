@@ -108,7 +108,7 @@ function NavItem({
       aria-current={current ? 'page' : undefined}
       className={`${
         ringed
-          ? 'bg-[hsl(var(--tour-highlight))] shadow-[0_0_0_2px_hsl(var(--tour-highlight-edge)/0.8)]'
+          ? 'bg-[hsl(var(--tour-highlight)/0.35)]'
           : ''
       } flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 pb-1.5 pt-2 text-[0.68rem] font-semibold leading-tight transition-colors ${
         // No hover styles: on touch screens hover "sticks" after a tap, which

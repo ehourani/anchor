@@ -66,24 +66,6 @@ export function SituationWheel({
 
   return (
     <div className="relative size-full">
-      {/* Tour highlight: a soft yellow wash behind the whole buoy, reaching
-          a little way past it, like a highlighter. It sits behind and outside
-          the breathing wrapper, so it holds still while the buoy breathes;
-          clicks pass through to the buoy. */}
-      {ringed && (
-        <svg
-          viewBox="-110 -110 220 220"
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 size-full overflow-visible"
-        >
-          <circle
-            r={R + 20}
-            fill="hsl(var(--tour-highlight))"
-            stroke="hsl(var(--tour-highlight-edge) / 0.8)"
-            strokeWidth={2}
-          />
-        </svg>
-      )}
       <div
         className={`relative size-full [container-type:inline-size] ${
           expanded ? '' : 'animate-breathe'
@@ -188,6 +170,18 @@ export function SituationWheel({
         </div>
       </div>
 
+      {/* Tour highlight: a see-through yellow wash laid over the whole buoy,
+          like a highlighter. It sits outside the breathing wrapper, so it
+          holds still; clicks pass through to the buoy beneath. */}
+      {ringed && (
+        <svg
+          viewBox="-110 -110 220 220"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 size-full overflow-visible"
+        >
+          <circle r={R + 12} fill="hsl(var(--tour-highlight) / 0.35)" />
+        </svg>
+      )}
     </div>
   )
 }
