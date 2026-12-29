@@ -7,7 +7,7 @@
 export type TourStep = {
   title: string
   body: string
-  // What to circle with a soft ring: the whole buoy, or a nav item.
+  // What to highlight: the whole buoy, or a nav item.
   ring?: 'wheel' | 'nav-anchors' | 'nav-distress' | 'nav-reflect'
   // A wheel segment to spotlight (the others fade back).
   focus?: string

@@ -94,7 +94,7 @@ function NavItem({
   label: string
   current: boolean
   tone?: 'neutral' | 'distress'
-  // Circled by the home tour while it points this item out.
+  // Highlighted by the home tour while it points this item out.
   ringed?: boolean
   // Held still during the home tour (every item but In Distress). Not dimmed:
   // the tour is pointing at these, so they need to stay easy to see.
@@ -108,7 +108,7 @@ function NavItem({
       aria-current={current ? 'page' : undefined}
       className={`${
         ringed
-          ? 'shadow-[0_0_0_2px_hsl(var(--primary)/0.7),0_0_0_7px_hsl(195_70%_60%/0.18)]'
+          ? 'bg-[hsl(var(--tour-highlight))] shadow-[0_0_0_2px_hsl(var(--tour-highlight-edge)/0.8)]'
           : ''
       } flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 pb-1.5 pt-2 text-[0.68rem] font-semibold leading-tight transition-colors ${
         // No hover styles: on touch screens hover "sticks" after a tap, which
