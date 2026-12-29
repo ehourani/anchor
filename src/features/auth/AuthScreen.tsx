@@ -2,9 +2,15 @@ import { useState, type FormEvent } from 'react'
 import { Anchor, ChevronLeft } from 'lucide-react'
 
 import { OceanBackdrop } from '@/components/OceanBackdrop'
-import { signInWithEmail, signInWithGoogle, signUpWithEmail } from './auth'
+import {
+  requestPasswordReset,
+  resendConfirmation,
+  signInWithEmail,
+  signInWithGoogle,
+  signUpWithEmail,
+} from './auth'
 
-type Mode = 'signin' | 'signup'
+type Mode = 'signin' | 'signup' | 'reset'
 
 const fieldClass =
   'w-full rounded-xl border border-white/70 bg-white/70 px-4 py-3 text-base text-foreground placeholder:text-foreground/35 shadow-sm backdrop-blur-sm transition-colors focus:border-primary/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/30'
@@ -33,11 +39,35 @@ function GoogleMark() {
   )
 }
 
+const headings: Record<Mode, { title: string; body: string }> = {
+  signin: {
+    title: 'Welcome back',
+    body: 'Your toolkit is right where you left it.',
+  },
+  signup: {
+    title: 'Create your space',
+    body: 'A calm, private home for your coping skills.',
+  },
+  reset: {
+    title: 'Reset your password',
+    body: 'We’ll email you a link to choose a new one.',
+  },
+}
+
+const submitLabels: Record<Mode, string> = {
+  signin: 'Sign in',
+  signup: 'Create account',
+  reset: 'Send reset link',
+}
+
 export function AuthScreen({
   initialMode = 'signin',
+  initialError,
   onBack,
 }: {
   initialMode?: Mode
+  // Shown on arrival, e.g. when an email link had expired.
+  initialError?: string
   // Back to the landing page; omitted where there's nothing to go back to
   // (the installed app opens straight to sign-in).
   onBack?: () => void
@@ -46,15 +76,35 @@ export function AuthScreen({
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(initialError ?? null)
   const [notice, setNotice] = useState<string | null>(null)
+  // The address waiting on a confirmation email, so it can be sent again.
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null)
 
   const isSignup = mode === 'signup'
+  const isReset = mode === 'reset'
 
-  const toggleMode = () => {
-    setMode(isSignup ? 'signin' : 'signup')
+  const switchMode = (next: Mode) => {
+    setMode(next)
     setError(null)
     setNotice(null)
+    setUnconfirmed(null)
+  }
+
+  const handleResend = async () => {
+    if (busy || !unconfirmed) return
+    setError(null)
+    setBusy(true)
+    try {
+      await resendConfirmation(unconfirmed)
+      setNotice(
+        'We’ve sent it again. It can take a minute or two, and it’s worth checking spam.',
+      )
+    } catch (err) {
+      setError(messageFor(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -62,20 +112,32 @@ export function AuthScreen({
     if (busy) return
     setError(null)
     setNotice(null)
+    setUnconfirmed(null)
     setBusy(true)
     try {
-      if (isSignup) {
+      if (isReset) {
+        await requestPasswordReset(email)
+        // The same words whether or not the email has an account.
+        setNotice(
+          'If there’s an account for that email, a reset link is on its way. It can take a minute or two, and it’s worth checking spam.',
+        )
+        setBusy(false)
+      } else if (isSignup) {
         const { needsConfirmation } = await signUpWithEmail(email, password)
-        // With confirmation off this won't fire — but keep a gentle fallback.
         if (needsConfirmation) {
-          setNotice('Almost there — check your email to confirm your account.')
+          setUnconfirmed(email)
+          setNotice(
+            'Almost there. We’ve emailed you a link to confirm your account.',
+          )
+          setBusy(false)
         }
       } else {
         await signInWithEmail(email, password)
       }
-      // On success the auth listener swaps this screen for the home screen;
+      // On sign-in the auth listener swaps this screen for the home screen;
       // no navigation needed here.
     } catch (err) {
+      if (isNotConfirmed(err)) setUnconfirmed(email)
       setError(messageFor(err))
       setBusy(false)
     }
@@ -117,12 +179,10 @@ export function AuthScreen({
             <Anchor className="size-7" />
           </span>
           <h1 className="mt-4 font-display text-2xl font-bold tracking-tight text-foreground">
-            {isSignup ? 'Create your space' : 'Welcome back'}
+            {headings[mode].title}
           </h1>
           <p className="mt-1.5 text-[0.95rem] text-foreground/60">
-            {isSignup
-              ? 'A calm, private home for your coping skills.'
-              : 'Your toolkit is right where you left it.'}
+            {headings[mode].body}
           </p>
         </div>
 
@@ -148,35 +208,64 @@ export function AuthScreen({
               />
             </div>
 
-            <div>
-              <label
-                htmlFor="password"
-                className="mb-1.5 block text-sm font-medium text-foreground/70"
-              >
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                autoComplete={isSignup ? 'new-password' : 'current-password'}
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={isSignup ? 'At least 6 characters' : '••••••••'}
-                className={fieldClass}
-              />
-            </div>
+            {!isReset && (
+              <div>
+                <div className="mb-1.5 flex items-baseline justify-between">
+                  <label
+                    htmlFor="password"
+                    className="block text-sm font-medium text-foreground/70"
+                  >
+                    Password
+                  </label>
+                  {!isSignup && (
+                    <button
+                      type="button"
+                      onClick={() => switchMode('reset')}
+                      className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="password"
+                  type="password"
+                  autoComplete={isSignup ? 'new-password' : 'current-password'}
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={isSignup ? 'At least 6 characters' : '••••••••'}
+                  className={fieldClass}
+                />
+              </div>
+            )}
 
             {error && (
-              <p className="rounded-xl bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">
+              <p
+                role="alert"
+                className="rounded-xl bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
+              >
                 {error}
               </p>
             )}
             {notice && (
-              <p className="rounded-xl bg-primary/10 px-3.5 py-2.5 text-sm text-primary">
+              <p
+                role="status"
+                className="rounded-xl bg-primary/10 px-3.5 py-2.5 text-sm text-primary"
+              >
                 {notice}
               </p>
+            )}
+            {unconfirmed && (
+              <button
+                type="button"
+                onClick={handleResend}
+                disabled={busy}
+                className="w-full rounded-xl border border-white/70 bg-white/80 py-2.5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-white disabled:opacity-60"
+              >
+                Resend confirmation email
+              </button>
             )}
 
             <button
@@ -184,41 +273,47 @@ export function AuthScreen({
               disabled={busy}
               className="mt-1 w-full rounded-xl bg-primary py-3 text-[0.95rem] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-60"
             >
-              {busy
-                ? 'One moment…'
-                : isSignup
-                  ? 'Create account'
-                  : 'Sign in'}
+              {busy ? 'One moment…' : submitLabels[mode]}
             </button>
           </form>
 
-          {/* Divider */}
-          <div className="my-5 flex items-center gap-3 text-xs text-foreground/40">
-            <span className="h-px flex-1 bg-foreground/10" />
-            or
-            <span className="h-px flex-1 bg-foreground/10" />
-          </div>
+          {!isReset && (
+            <>
+              {/* Divider */}
+              <div className="my-5 flex items-center gap-3 text-xs text-foreground/40">
+                <span className="h-px flex-1 bg-foreground/10" />
+                or
+                <span className="h-px flex-1 bg-foreground/10" />
+              </div>
 
-          <button
-            type="button"
-            onClick={handleGoogle}
-            disabled={busy}
-            className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/70 bg-white/80 py-3 text-[0.95rem] font-semibold text-foreground shadow-sm transition-colors hover:bg-white disabled:opacity-60"
-          >
-            <GoogleMark />
-            Continue with Google
-          </button>
+              <button
+                type="button"
+                onClick={handleGoogle}
+                disabled={busy}
+                className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/70 bg-white/80 py-3 text-[0.95rem] font-semibold text-foreground shadow-sm transition-colors hover:bg-white disabled:opacity-60"
+              >
+                <GoogleMark />
+                Continue with Google
+              </button>
+            </>
+          )}
         </div>
 
         {/* Mode toggle */}
         <p className="mt-6 text-center text-sm text-foreground/60">
-          {isSignup ? 'Already have an account?' : 'New here?'}{' '}
+          {isReset
+            ? 'Remembered it?'
+            : isSignup
+              ? 'Already have an account?'
+              : 'New here?'}{' '}
           <button
             type="button"
-            onClick={toggleMode}
+            onClick={() =>
+              switchMode(isSignup || isReset ? 'signin' : 'signup')
+            }
             className="font-semibold text-primary underline-offset-4 hover:underline"
           >
-            {isSignup ? 'Sign in' : 'Create an account'}
+            {isSignup || isReset ? 'Sign in' : 'Create an account'}
           </button>
         </p>
       </div>
@@ -226,9 +321,18 @@ export function AuthScreen({
   )
 }
 
+const isNotConfirmed = (err: unknown) =>
+  /email not confirmed/i.test(err instanceof Error ? err.message : String(err))
+
 // Soften the SDK's error wording into something gentle and plain.
 function messageFor(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err)
+  if (isNotConfirmed(err)) {
+    return 'Please confirm your email first. The link is in the email we sent when you signed up.'
+  }
+  if (/rate limit|only request this after|too many/i.test(raw)) {
+    return 'We’ve sent a few emails already. Please wait a minute, then try again.'
+  }
   if (/invalid login credentials/i.test(raw)) {
     return "That email and password don't match. Want to try again?"
   }

@@ -5,6 +5,8 @@ import { OceanBackdrop } from '@/components/OceanBackdrop'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { isOnboarded } from '@/features/auth/auth'
 import { AuthScreen } from '@/features/auth/AuthScreen'
+import { SetNewPasswordScreen } from '@/features/auth/SetNewPasswordScreen'
+import { redirectErrorMessage } from '@/lib/authRedirect'
 import { OnboardingFlow } from '@/features/onboarding/OnboardingFlow'
 import { HomeScreen } from '@/features/skills/HomeScreen'
 import { LandingScreen } from '@/features/landing/LandingScreen'
@@ -16,9 +18,16 @@ const isInstalledApp = () =>
   (navigator as Navigator & { standalone?: boolean }).standalone === true
 
 export default function App() {
-  const { session, user, loading } = useAuth()
-  // Signed out: the landing page, until they pick sign-in or sign-up.
-  const [authMode, setAuthMode] = useState<'signin' | 'signup' | null>(null)
+  const { session, user, loading, recovering, endRecovery, linkError } =
+    useAuth()
+  // Signed out: the landing page, until they pick sign-in or sign-up. An email
+  // link that didn't work goes straight to sign-in, which explains why.
+  const [authMode, setAuthMode] = useState<'signin' | 'signup' | null>(
+    linkError ? 'signin' : null,
+  )
+  const [linkMessage, setLinkMessage] = useState(() =>
+    linkError ? redirectErrorMessage(linkError) : undefined,
+  )
 
   // Hold on a calm splash while we restore any existing session, so we never
   // flash the auth screen at someone who's already signed in.
@@ -34,7 +43,7 @@ export default function App() {
   }
 
   if (!session) {
-    if (isInstalledApp()) return <AuthScreen />
+    if (isInstalledApp()) return <AuthScreen initialError={linkMessage} />
     if (authMode === null) {
       return (
         <LandingScreen
@@ -47,10 +56,16 @@ export default function App() {
       <AuthScreen
         key={authMode}
         initialMode={authMode}
-        onBack={() => setAuthMode(null)}
+        initialError={linkMessage}
+        onBack={() => {
+          setAuthMode(null)
+          setLinkMessage(undefined)
+        }}
       />
     )
   }
+  // A reset-password link signed them in: choose the new password first.
+  if (recovering) return <SetNewPasswordScreen onDone={endRecovery} />
   // New accounts go through first-run onboarding once (flag in user_metadata).
   // In dev, `?onboarding` replays it on any account for review.
   const previewOnboarding =

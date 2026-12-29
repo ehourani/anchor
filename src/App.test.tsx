@@ -5,12 +5,28 @@ import userEvent from '@testing-library/user-event'
 import App from './App'
 
 // The signed-out front door: landing page → sign in / sign up, and back.
+const authState = vi.hoisted(() => ({
+  session: null as unknown,
+  recovering: false,
+  linkError: null as string | null,
+}))
+
 vi.mock('@/features/auth/AuthProvider', () => ({
-  useAuth: () => ({ session: null, user: null, loading: false }),
+  useAuth: () => ({
+    session: authState.session,
+    user: null,
+    loading: false,
+    recovering: authState.recovering,
+    endRecovery: () => {},
+    linkError: authState.linkError,
+  }),
 }))
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  authState.session = null
+  authState.recovering = false
+  authState.linkError = null
 })
 
 describe('signed out', () => {
@@ -50,5 +66,26 @@ describe('signed out', () => {
     render(<App />)
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+  })
+})
+
+describe('auth email links', () => {
+  it('a reset link opens the set-new-password screen', () => {
+    authState.session = { user: {} }
+    authState.recovering = true
+    render(<App />)
+    expect(screen.getByRole('heading', { name: 'Choose a new password' })).toBeInTheDocument()
+  })
+
+  it('an expired link opens sign-in with a gentle explanation, cleared by Back', async () => {
+    authState.linkError = 'otp_expired'
+    const user = userEvent.setup()
+    render(<App />)
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(/expired or was already used/)
+
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

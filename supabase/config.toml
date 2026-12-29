@@ -243,6 +243,16 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Anchor's email copy. Local only: the hosted project's templates are pasted
+# into the dashboard (Authentication → Emails) from these same files.
+[auth.email.template.confirmation]
+subject = "Confirm your email for Anchor"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your Anchor password"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

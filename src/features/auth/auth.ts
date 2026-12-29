@@ -10,13 +10,42 @@ export async function signInWithEmail(email: string, password: string) {
   if (error) throw error
 }
 
+// Auth email links (confirm sign-up, reset password) come back to wherever the
+// app is running. Each origin must be allow-listed in the Supabase dashboard →
+// Authentication → URL Configuration → Redirect URLs, or Supabase falls back
+// to the Site URL.
+const emailRedirect = () => window.location.origin
+
 export async function signUpWithEmail(email: string, password: string) {
-  const { data, error } = await supabase.auth.signUp({ email, password })
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: emailRedirect() },
+  })
   if (error) throw error
-  // Email confirmation is OFF, so a session comes back immediately and the
-  // auth listener signs the user straight in. If confirmation is ever turned
-  // on, there's no session yet — surface a gentle "check your email" instead.
+  // With email confirmation on, there's no session until they click the link,
+  // so the screen shows a gentle "check your email". With it off, a session
+  // comes back and the auth listener signs them straight in.
   return { needsConfirmation: !data.session }
+}
+
+// Send the sign-up confirmation email again.
+export async function resendConfirmation(email: string) {
+  const { error } = await supabase.auth.resend({
+    type: 'signup',
+    email,
+    options: { emailRedirectTo: emailRedirect() },
+  })
+  if (error) throw error
+}
+
+// Email a reset-password link. Supabase answers the same way whether or not the
+// email has an account, so this never reveals who has signed up.
+export async function requestPasswordReset(email: string) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: emailRedirect(),
+  })
+  if (error) throw error
 }
 
 export async function signInWithGoogle() {
