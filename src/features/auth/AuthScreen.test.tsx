@@ -64,10 +64,18 @@ describe('email confirmation', () => {
     await user.type(screen.getByLabelText('Password'), 'harbor-lights')
     await user.click(screen.getByRole('button', { name: 'Create account' }))
 
-    expect(screen.getByRole('status')).toHaveTextContent(/emailed you a link/)
-    await user.click(screen.getByRole('button', { name: 'Resend confirmation email' }))
+    // The form gives way to a clear "sent" view, so nothing looks stuck.
+    expect(screen.getByRole('heading', { name: 'Confirmation email sent' })).toBeInTheDocument()
+    expect(screen.getByText('sam@example.com')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create account' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Resend email' }))
     expect(mocked.resendConfirmation).toHaveBeenCalledWith('sam@example.com')
     expect(screen.getByRole('status')).toHaveTextContent(/sent it again/)
+
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).toHaveValue('sam@example.com')
   })
 
   it('signing in before confirming explains it and offers a resend', async () => {

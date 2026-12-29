@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Anchor, ChevronLeft } from 'lucide-react'
+import { Anchor, ChevronLeft, CircleCheck, Loader2 } from 'lucide-react'
 
 import { OceanBackdrop } from '@/components/OceanBackdrop'
 import {
@@ -80,6 +80,9 @@ export function AuthScreen({
   const [notice, setNotice] = useState<string | null>(null)
   // The address waiting on a confirmation email, so it can be sent again.
   const [unconfirmed, setUnconfirmed] = useState<string | null>(null)
+  // After sign-up, the address the confirmation email went to; swaps the form
+  // for the "Confirmation email sent" view.
+  const [sentTo, setSentTo] = useState<string | null>(null)
 
   const isSignup = mode === 'signup'
   const isReset = mode === 'reset'
@@ -89,6 +92,7 @@ export function AuthScreen({
     setError(null)
     setNotice(null)
     setUnconfirmed(null)
+    setSentTo(null)
   }
 
   const handleResend = async () => {
@@ -126,9 +130,7 @@ export function AuthScreen({
         const { needsConfirmation } = await signUpWithEmail(email, password)
         if (needsConfirmation) {
           setUnconfirmed(email)
-          setNotice(
-            'Almost there. We’ve emailed you a link to confirm your account.',
-          )
+          setSentTo(email)
           setBusy(false)
         }
       } else {
@@ -172,75 +174,26 @@ export function AuthScreen({
         </button>
       )}
 
-      <div className="animate-fade-rise w-full max-w-sm">
-        {/* Brand */}
-        <div className="mb-7 flex flex-col items-center text-center">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-            <Anchor className="size-7" />
-          </span>
-          <h1 className="mt-4 font-display text-2xl font-bold tracking-tight text-foreground">
-            {headings[mode].title}
-          </h1>
-          <p className="mt-1.5 text-[0.95rem] text-foreground/60">
-            {headings[mode].body}
-          </p>
-        </div>
+      {sentTo ? (
+        <div key="sent" className="animate-fade-rise w-full max-w-sm">
+          <div className="mb-7 flex flex-col items-center text-center">
+            <span className="flex size-14 items-center justify-center rounded-full bg-primary/15 text-primary">
+              <CircleCheck className="size-8" strokeWidth={1.75} />
+            </span>
+            <h1 className="mt-4 font-display text-2xl font-bold tracking-tight text-foreground">
+              Confirmation email sent
+            </h1>
+            <p className="mt-1.5 text-[0.95rem] text-foreground/60">
+              We sent a link to{' '}
+              <span className="font-semibold text-foreground/80">{sentTo}</span>
+              . Tap it to finish creating your account.
+            </p>
+          </div>
 
-        {/* Card */}
-        <div className="rounded-3xl border border-white/60 bg-white/55 p-6 shadow-[0_20px_50px_-20px_hsl(200_50%_40%_/_0.35)] backdrop-blur-md">
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div>
-              <label
-                htmlFor="email"
-                className="mb-1.5 block text-sm font-medium text-foreground/70"
-              >
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className={fieldClass}
-              />
-            </div>
-
-            {!isReset && (
-              <div>
-                <div className="mb-1.5 flex items-baseline justify-between">
-                  <label
-                    htmlFor="password"
-                    className="block text-sm font-medium text-foreground/70"
-                  >
-                    Password
-                  </label>
-                  {!isSignup && (
-                    <button
-                      type="button"
-                      onClick={() => switchMode('reset')}
-                      className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-                    >
-                      Forgot password?
-                    </button>
-                  )}
-                </div>
-                <input
-                  id="password"
-                  type="password"
-                  autoComplete={isSignup ? 'new-password' : 'current-password'}
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={isSignup ? 'At least 6 characters' : '••••••••'}
-                  className={fieldClass}
-                />
-              </div>
-            )}
-
+          <div className="space-y-3 rounded-3xl border border-white/60 bg-white/55 p-6 shadow-[0_20px_50px_-20px_hsl(200_50%_40%_/_0.35)] backdrop-blur-md">
+            <p className="text-sm text-foreground/65">
+              It can take a minute or two, and it’s worth checking spam.
+            </p>
             {error && (
               <p
                 role="alert"
@@ -257,66 +210,186 @@ export function AuthScreen({
                 {notice}
               </p>
             )}
-            {unconfirmed && (
-              <button
-                type="button"
-                onClick={handleResend}
-                disabled={busy}
-                className="w-full rounded-xl border border-white/70 bg-white/80 py-2.5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-white disabled:opacity-60"
-              >
-                Resend confirmation email
-              </button>
-            )}
-
             <button
-              type="submit"
+              type="button"
+              onClick={handleResend}
               disabled={busy}
-              className="mt-1 w-full rounded-xl bg-primary py-3 text-[0.95rem] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/70 bg-white/80 py-3 text-[0.95rem] font-semibold text-foreground shadow-sm transition-colors hover:bg-white disabled:opacity-60"
             >
-              {busy ? 'One moment…' : submitLabels[mode]}
+              {busy && <Loader2 className="size-4 animate-spin" />}
+              Resend email
             </button>
-          </form>
+          </div>
 
-          {!isReset && (
-            <>
-              {/* Divider */}
-              <div className="my-5 flex items-center gap-3 text-xs text-foreground/40">
-                <span className="h-px flex-1 bg-foreground/10" />
-                or
-                <span className="h-px flex-1 bg-foreground/10" />
+          <p className="mt-6 text-center text-sm text-foreground/60">
+            Confirmed it already?{' '}
+            <button
+              type="button"
+              onClick={() => switchMode('signin')}
+              className="font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              Sign in
+            </button>
+          </p>
+        </div>
+      ) : (
+        <div className="animate-fade-rise w-full max-w-sm">
+          {/* Brand */}
+          <div className="mb-7 flex flex-col items-center text-center">
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+              <Anchor className="size-7" />
+            </span>
+            <h1 className="mt-4 font-display text-2xl font-bold tracking-tight text-foreground">
+              {headings[mode].title}
+            </h1>
+            <p className="mt-1.5 text-[0.95rem] text-foreground/60">
+              {headings[mode].body}
+            </p>
+          </div>
+
+          {/* Card */}
+          <div className="rounded-3xl border border-white/60 bg-white/55 p-6 shadow-[0_20px_50px_-20px_hsl(200_50%_40%_/_0.35)] backdrop-blur-md">
+            <form onSubmit={handleSubmit} className="space-y-3">
+              <div>
+                <label
+                  htmlFor="email"
+                  className="mb-1.5 block text-sm font-medium text-foreground/70"
+                >
+                  Email
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className={fieldClass}
+                />
               </div>
 
-              <button
-                type="button"
-                onClick={handleGoogle}
-                disabled={busy}
-                className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/70 bg-white/80 py-3 text-[0.95rem] font-semibold text-foreground shadow-sm transition-colors hover:bg-white disabled:opacity-60"
-              >
-                <GoogleMark />
-                Continue with Google
-              </button>
-            </>
-          )}
-        </div>
+              {!isReset && (
+                <div>
+                  <div className="mb-1.5 flex items-baseline justify-between">
+                    <label
+                      htmlFor="password"
+                      className="block text-sm font-medium text-foreground/70"
+                    >
+                      Password
+                    </label>
+                    {!isSignup && (
+                      <button
+                        type="button"
+                        onClick={() => switchMode('reset')}
+                        className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                      >
+                        Forgot password?
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="password"
+                    type="password"
+                    autoComplete={
+                      isSignup ? 'new-password' : 'current-password'
+                    }
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={
+                      isSignup ? 'At least 6 characters' : '••••••••'
+                    }
+                    className={fieldClass}
+                  />
+                </div>
+              )}
 
-        {/* Mode toggle */}
-        <p className="mt-6 text-center text-sm text-foreground/60">
-          {isReset
-            ? 'Remembered it?'
-            : isSignup
-              ? 'Already have an account?'
-              : 'New here?'}{' '}
-          <button
-            type="button"
-            onClick={() =>
-              switchMode(isSignup || isReset ? 'signin' : 'signup')
-            }
-            className="font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            {isSignup || isReset ? 'Sign in' : 'Create an account'}
-          </button>
-        </p>
-      </div>
+              {error && (
+                <p
+                  role="alert"
+                  className="rounded-xl bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
+                >
+                  {error}
+                </p>
+              )}
+              {notice && (
+                <p
+                  role="status"
+                  className="rounded-xl bg-primary/10 px-3.5 py-2.5 text-sm text-primary"
+                >
+                  {notice}
+                </p>
+              )}
+              {unconfirmed && (
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  disabled={busy}
+                  className="w-full rounded-xl border border-white/70 bg-white/80 py-2.5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-white disabled:opacity-60"
+                >
+                  Resend confirmation email
+                </button>
+              )}
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="mt-1 w-full rounded-xl bg-primary py-3 text-[0.95rem] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-60"
+              >
+                {busy ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <Loader2 className="size-4 animate-spin" />
+                    One moment…
+                  </span>
+                ) : (
+                  submitLabels[mode]
+                )}
+              </button>
+            </form>
+
+            {!isReset && (
+              <>
+                {/* Divider */}
+                <div className="my-5 flex items-center gap-3 text-xs text-foreground/40">
+                  <span className="h-px flex-1 bg-foreground/10" />
+                  or
+                  <span className="h-px flex-1 bg-foreground/10" />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleGoogle}
+                  disabled={busy}
+                  className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/70 bg-white/80 py-3 text-[0.95rem] font-semibold text-foreground shadow-sm transition-colors hover:bg-white disabled:opacity-60"
+                >
+                  <GoogleMark />
+                  Continue with Google
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Mode toggle */}
+          <p className="mt-6 text-center text-sm text-foreground/60">
+            {isReset
+              ? 'Remembered it?'
+              : isSignup
+                ? 'Already have an account?'
+                : 'New here?'}{' '}
+            <button
+              type="button"
+              onClick={() =>
+                switchMode(isSignup || isReset ? 'signin' : 'signup')
+              }
+              className="font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              {isSignup || isReset ? 'Sign in' : 'Create an account'}
+            </button>
+          </p>
+        </div>
+      )}
     </div>
   )
 }
