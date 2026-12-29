@@ -179,7 +179,7 @@ export function SituationWheel({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 size-full overflow-visible"
         >
-          <circle r={R + 12} fill="hsl(var(--tour-highlight) / 0.35)" />
+          <circle r={R + 28} fill="hsl(var(--tour-highlight) / 0.35)" />
         </svg>
       )}
     </div>
