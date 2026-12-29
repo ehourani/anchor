@@ -51,7 +51,7 @@ export function usesByPartOfDay(logs: SampleLog[]): Bar[] {
 export function usesBySituation(logs: SampleLog[], toolkit: SampleAnchor[]): Bar[] {
   const byId = new Map(toolkit.map((a) => [a.id, a]))
   return situations.map(({ key, label }) => ({
-    label,
+    label: key === 'crisis' ? 'I’m in distress' : label,
     count: logs.filter((l) => byId.get(l.anchorId)?.situations.includes(key)).length,
   }))
 }

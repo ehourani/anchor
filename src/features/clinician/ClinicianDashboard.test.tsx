@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import ClinicianDashboard from './ClinicianDashboard'
@@ -57,6 +57,45 @@ describe('clinician mock', () => {
     await user.click(screen.getByRole('button', { name: /Sam K/ }))
     expect(screen.getByRole('heading', { name: 'Sam K.’s toolkit is private' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Anchor use by week' })).toBeNull()
+  })
+
+  it('plans and assigns anchors, and keeps each client’s plan', async () => {
+    const user = userEvent.setup()
+    render(<ClinicianDashboard />)
+    await user.click(screen.getByRole('button', { name: /Jordan T/ }))
+    expect(screen.getByText('Nothing planned yet.')).toBeInTheDocument()
+
+    // One that isn't in their toolkit yet.
+    await user.click(screen.getByRole('button', { name: 'Add an anchor' }))
+    const fresh = screen.getByRole('region', { name: 'New to their toolkit' })
+    await user.click(within(fresh).getByRole('button', { name: 'STOP skill' }))
+
+    // One written in session.
+    await user.click(screen.getByRole('button', { name: 'Add an anchor' }))
+    await user.click(screen.getByRole('button', { name: 'Write a new anchor' }))
+    await user.type(screen.getByLabelText('Name of the anchor'), 'Call Ro')
+    await user.click(screen.getByRole('button', { name: 'Add to plan' }))
+
+    await user.click(screen.getByRole('button', { name: 'Assign to Jordan T.' }))
+    expect(screen.getByText('Assigned for this week')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Maya R/ }))
+    await user.click(screen.getByRole('button', { name: /Jordan T/ }))
+    expect(screen.getByRole('button', { name: 'Remove Call Ro' })).toBeInTheDocument()
+
+    // Changing an assigned plan makes it a draft again.
+    await user.click(screen.getByRole('button', { name: 'Remove STOP skill' }))
+    expect(screen.queryByText('Assigned for this week')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Assign to Jordan T.' })).toBeInTheDocument()
+  })
+
+  it('doesn’t reveal a private toolkit when planning', async () => {
+    const user = userEvent.setup()
+    render(<ClinicianDashboard />)
+    await user.click(screen.getByRole('button', { name: /Sam K/ }))
+    await user.click(screen.getByRole('button', { name: 'Add an anchor' }))
+    expect(screen.getByRole('region', { name: 'Starter anchors' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: /toolkit/ })).toBeNull()
   })
 
   it('applies the time range to the whole page', async () => {

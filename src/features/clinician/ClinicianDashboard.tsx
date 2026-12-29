@@ -14,6 +14,7 @@ import {
   usesByWeek,
   type Bar,
 } from './metrics'
+import { PlanForWeek, type Plan } from './PlanForWeek'
 import { sampleClients, type SampleClient } from './sampleClients'
 
 // A concept mock for clinician conversations (phase 1b, ANC-58), at /clinician.
@@ -21,6 +22,19 @@ import { sampleClients, type SampleClient } from './sampleClients'
 // framing is the point: the client chooses what to share, and the page helps
 // prepare for a session. It never ranks clients, raises alerts, or scores anyone.
 // Draft copy: the owner's call.
+
+// Maya's plan starts filled in, so the page opens on a finished example.
+const maya = sampleClients[0]
+const startingPlans: Record<string, Plan> = {
+  [maya.id]: {
+    items: [
+      { anchor: maya.toolkit.find((a) => a.id === 'grounding')!, when: 'Before the team meeting on Thursday' },
+      { anchor: maya.toolkit.find((a) => a.id === 'maya-dog')!, when: '' },
+    ],
+    assigned: true,
+  },
+}
+const emptyPlan: Plan = { items: [], assigned: false }
 
 const ranges = [
   { weeks: 4, label: 'Last 4 weeks' },
@@ -42,6 +56,7 @@ const plural = (n: number, one: string, many = `${one}s`) =>
 export default function ClinicianDashboard() {
   const [clientId, setClientId] = useState(sampleClients[0].id)
   const [weeks, setWeeks] = useState(4)
+  const [plans, setPlans] = useState(startingPlans)
   const client = sampleClients.find((c) => c.id === clientId)!
 
   useEffect(() => {
@@ -130,6 +145,15 @@ export default function ClinicianDashboard() {
             )}
           </div>
 
+          <div className="mt-6">
+            <PlanForWeek
+              key={client.id}
+              client={client}
+              plan={plans[client.id] ?? emptyPlan}
+              onChange={(plan) => setPlans((all) => ({ ...all, [client.id]: plan }))}
+            />
+          </div>
+
           {client.sharing.activity ? (
             <ClientOverview client={client} weeks={weeks} />
           ) : (
@@ -164,7 +188,7 @@ function ClientOverview({ client, weeks }: { client: SampleClient; weeks: number
   const titleOf = (id: string) => toolkit.find((a) => a.id === id)?.title ?? ''
 
   return (
-    <div className="mt-6 space-y-5">
+    <div className="mt-5 space-y-5">
       <Card className="grid grid-cols-2 gap-x-6 gap-y-5 p-5 lg:grid-cols-4">
         <Stat label="Times they used an anchor" value={s.uses} />
         <Stat
@@ -297,7 +321,7 @@ function ClientOverview({ client, weeks }: { client: SampleClient; weeks: number
 
 function NotSharing({ name }: { name: string }) {
   return (
-    <Card className="mt-6 flex gap-4 p-6">
+    <Card className="mt-5 flex gap-4 p-6">
       <Lock className="mt-0.5 size-5 shrink-0 text-primary" />
       <div className="max-w-prose leading-relaxed">
         <h2 className="font-display text-lg font-semibold">

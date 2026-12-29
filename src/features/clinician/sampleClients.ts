@@ -12,6 +12,8 @@ export type SampleAnchor = {
   situations: string[]
   /** added by the client, rather than one of the starter anchors */
   own?: boolean
+  /** short instructions, for anchors written in session */
+  steps?: string
 }
 
 export type SampleLog = {
@@ -63,6 +65,20 @@ const starters: SampleAnchor[] = [
   { id: 'read', title: 'Read a book', situations: ['distraction', 'life-building'] },
   { id: 'opposite-action', title: 'Opposite action', situations: ['emotion-regulation'] },
   { id: 'check-facts', title: 'Check the facts', situations: ['emotion-regulation'] },
+]
+
+// Real starter anchors that aren't in the sample toolkits, so there's something
+// new to assign.
+export const starterLibrary: SampleAnchor[] = [
+  ...starters,
+  { id: 'candle', title: 'Light a candle and watch the flame + smell scent', situations: ['emotion-regulation'] },
+  { id: 'happy-memory', title: 'Remember a happy memory', situations: ['distraction', 'emotion-regulation'] },
+  { id: 'candle-breathing', title: 'Candle breathing (friction hands, then blow)', situations: ['crisis', 'emotion-regulation'] },
+  { id: 'big-3', title: 'Big 3 + 1', situations: ['emotion-regulation'] },
+  { id: 'window', title: 'Look out the window', situations: ['distraction', 'emotion-regulation'] },
+  { id: 'cushion', title: 'Squeeze couch cushion + blanket', situations: ['crisis', 'emotion-regulation'] },
+  { id: 'stop', title: 'STOP skill', situations: ['crisis', 'emotion-regulation'] },
+  { id: 'self-soothe', title: 'Self-soothe with your senses', situations: ['emotion-regulation'] },
 ]
 
 type Habit = {
