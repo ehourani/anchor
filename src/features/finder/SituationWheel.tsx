@@ -171,13 +171,13 @@ export function SituationWheel({
       </div>
 
       {/* Tour highlight: a see-through yellow wash laid over the whole buoy,
-          like a highlighter. It sits outside the breathing wrapper, so it
-          holds still; clicks pass through to the buoy beneath. */}
+          like a highlighter, fading in. It sits outside the breathing wrapper,
+          so it holds still; clicks pass through to the buoy beneath. */}
       {ringed && (
         <svg
           viewBox="-110 -110 220 220"
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 size-full overflow-visible"
+          className="pointer-events-none absolute inset-0 size-full overflow-visible duration-500 animate-in fade-in motion-reduce:animate-none"
         >
           <circle r={R + 20} fill="hsl(var(--tour-highlight) / 0.35)" />
         </svg>

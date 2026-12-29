@@ -106,11 +106,7 @@ function NavItem({
       onClick={onClick}
       disabled={disabled}
       aria-current={current ? 'page' : undefined}
-      className={`${
-        ringed
-          ? 'bg-[hsl(var(--tour-highlight)/0.35)]'
-          : ''
-      } flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 pb-1.5 pt-2 text-[0.68rem] font-semibold leading-tight transition-colors ${
+      className={`relative isolate flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 pb-1.5 pt-2 text-[0.68rem] font-semibold leading-tight transition-colors ${
         // No hover styles: on touch screens hover "sticks" after a tap, which
         // would make the item you just left look selected.
         tone === 'distress'
@@ -120,6 +116,14 @@ function NavItem({
             : 'text-foreground/60'
       }`}
     >
+      {/* Home tour highlight: a see-through yellow wash that fades in behind
+          the icon and label. */}
+      {ringed && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 rounded-2xl bg-[hsl(var(--tour-highlight)/0.35)] duration-500 animate-in fade-in motion-reduce:animate-none"
+        />
+      )}
       <Icon className="size-6 shrink-0" strokeWidth={tone === 'distress' ? 1.9 : 1.75} />
       <span className="whitespace-nowrap">{label}</span>
       <span
